@@ -16,6 +16,7 @@ typedef enum {
     MOVE_SHAKE_QIANHOU,     // 9. 摇摆
     MOVE_FAST_SHAKE_QIANHOU,// 10. 摇摆加速
     MOVE_WAG_TAIL,          // 11. 摇尾巴
+    MOVE_SPIN,              // 12. spin in place
 } MoveState_t;
 
 // 运动控制结构体

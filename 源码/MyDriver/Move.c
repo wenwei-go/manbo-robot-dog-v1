@@ -84,15 +84,9 @@ static void Process_Forward(void) {
     if (!Check_Delay()) return;
     
     switch (g_move_ctrl.step) {
-        case 0:	Servo_SetAngle2(45);        Servo_SetAngle3(45);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 1:	Servo_SetAngle1(135);       Servo_SetAngle4(135);       g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 2:	Servo_SetAngle2(90);        Servo_SetAngle3(90);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 3:	Servo_SetAngle1(90);        Servo_SetAngle4(90);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 4:	Servo_SetAngle1(45);        Servo_SetAngle4(45);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 5:	Servo_SetAngle2(135);       Servo_SetAngle3(135);       g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 6:	Servo_SetAngle1(90);        Servo_SetAngle4(90);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 7:	Servo_SetAngle2(90);        Servo_SetAngle3(90);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 8:	Servo_SetAngle5(90);	if (!(g_move_ctrl.completed_repeats + 1 < g_move_ctrl.target_repeats))	Face_Mode=1;	Check_Repeat_And_Continue(); break;
+        case 0:	Servo_SetAngle1(45);   Servo_SetAngle2(45);   Servo_SetAngle3(135);  Servo_SetAngle4(135);  g_move_ctrl.delay_ms = movedelay; g_move_ctrl.step++; break;
+        case 1:	Servo_SetAngle1(135);  Servo_SetAngle2(135);  Servo_SetAngle3(45);   Servo_SetAngle4(45);   g_move_ctrl.delay_ms = movedelay; g_move_ctrl.step++; break;
+        case 2:	Servo_SetAngle5(90);	if (!(g_move_ctrl.completed_repeats + 1 < g_move_ctrl.target_repeats))	Face_Mode=1;	Check_Repeat_And_Continue(); break;
     }
 }
 
@@ -101,15 +95,9 @@ static void Process_Behind(void) {
     if (!Check_Delay()) return;
     
     switch (g_move_ctrl.step) {
-        case 0:	Servo_SetAngle2(135);        Servo_SetAngle3(135);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 1:	Servo_SetAngle1(45);         Servo_SetAngle4(45);         g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 2:	Servo_SetAngle2(90);         Servo_SetAngle3(90);         g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 3:	Servo_SetAngle1(90);         Servo_SetAngle4(90);         g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 4:	Servo_SetAngle1(135);        Servo_SetAngle4(135);        g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 5:	Servo_SetAngle2(45);         Servo_SetAngle3(45);         g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 6:	Servo_SetAngle1(90);         Servo_SetAngle4(90);         g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 7:	Servo_SetAngle2(90);         Servo_SetAngle3(90);         g_move_ctrl.delay_ms = movedelay;    g_move_ctrl.step++; break;
-        case 8:	if (!(g_move_ctrl.completed_repeats + 1 < g_move_ctrl.target_repeats))	Face_Mode=1;	Check_Repeat_And_Continue(); break;
+        case 0:	Servo_SetAngle1(135);  Servo_SetAngle2(135);  Servo_SetAngle3(45);   Servo_SetAngle4(45);   g_move_ctrl.delay_ms = movedelay; g_move_ctrl.step++; break;
+        case 1:	Servo_SetAngle1(45);   Servo_SetAngle2(45);   Servo_SetAngle3(135);  Servo_SetAngle4(135);  g_move_ctrl.delay_ms = movedelay; g_move_ctrl.step++; break;
+        case 2:	Servo_SetAngle5(90);	if (!(g_move_ctrl.completed_repeats + 1 < g_move_ctrl.target_repeats))	Face_Mode=1;	Check_Repeat_And_Continue(); break;
     }
 }
 
@@ -249,6 +237,16 @@ static void Process_Wag_Tail(void) {
 
 // ==================== 主处理函数 ====================
 // 主处理函数 - 在主循环中持续调用,根据当前状态执行相应动作
+// spin in place: alternate front/rear leg swing to rotate the body
+static void Process_Spin(void) {
+    if (!Check_Delay()) return;
+    switch (g_move_ctrl.step) {
+        case 0: Servo_SetAngle1(135); Servo_SetAngle3(135); Servo_SetAngle2(45);  Servo_SetAngle4(45);  g_move_ctrl.delay_ms = movedelay; g_move_ctrl.step++; break;
+        case 1: Servo_SetAngle1(45);  Servo_SetAngle3(45);  Servo_SetAngle2(135); Servo_SetAngle4(135); g_move_ctrl.delay_ms = movedelay; g_move_ctrl.step++; break;
+        case 2: if (!(g_move_ctrl.completed_repeats + 1 < g_move_ctrl.target_repeats)) Face_Mode=1; Check_Repeat_And_Continue(); break;
+    }
+}
+
 void Move_Process(void) {
     if (!g_move_ctrl.is_busy) return;
     
@@ -264,6 +262,7 @@ void Move_Process(void) {
         case MOVE_SHAKE_QIANHOU:  		Process_Shake_QianHou(); 		break;
 		case MOVE_FAST_SHAKE_QIANHOU:	Process_FAST_Shake_QianHou();	break;
         case MOVE_WAG_TAIL:       		Process_Wag_Tail();    			break;
+        case MOVE_SPIN:                 Process_Spin();                        break;
         default:                  		Move_Stop();            		break;
     }
 }

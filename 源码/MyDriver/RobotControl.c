@@ -70,21 +70,9 @@ static void Execute_Command(uint8_t command)
 {
     switch (command)
     {
-        case 0x01: Face_Mode = 0; Move_Start_Continuous(MOVE_SLEEP, 1); break;
-        case 0x02: Face_Mode = 1; Move_Start_Continuous(MOVE_DunXia, 1); break;
-        case 0x03: Face_Mode = 5; Move_Start_Continuous(MOVE_STAND, 1); break;
-        case 0x04: Face_Mode = 1; Move_Start_Continuous(MOVE_PaXia, 1); break;
-        case 0x05: Face_Mode = 2; Move_Start_Continuous(MOVE_FORWARD, 2); break;
-        case 0x06: Face_Mode = 2; Move_Start_Continuous(MOVE_BEHIND, 2); break;
-        case 0x07: Face_Mode = 2; Move_Start_Continuous(MOVE_LEFT, 5); break;
-        case 0x08: Face_Mode = 2; Move_Start_Continuous(MOVE_RIGHT, 5); break;
-        case 0x09: Face_Mode = 2; Move_Start_Continuous(MOVE_SHAKE_QIANHOU, 1); break;
-        case 0x10:
-        case 0x11:
-        case 0x21: Face_Mode = 4; Move_Start_Continuous(MOVE_FAST_SHAKE_QIANHOU, 1); break;
-        case 0x22: Face_Mode = 0; Move_Start_Continuous(MOVE_SLEEP, 1); break;
-        case 0x12:
-        case 0x23: Face_Mode = 2; Move_Start_Continuous(MOVE_WAG_TAIL, 1); break;
+        case 0x05: Face_Mode = 4; Move_Start_Continuous(MOVE_FORWARD, 5); break;   // forward -> very happy face
+        case 0x06: Face_Mode = 1; Move_Start_Continuous(MOVE_BEHIND, 5); break;    // backward -> stare face
+        case 0x07: Face_Mode = 5; Move_Start_Continuous(MOVE_SPIN, 5); break;      // turn -> eyes face
         default: Move_Stop(); break;
     }
 }

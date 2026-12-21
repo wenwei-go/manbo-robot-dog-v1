@@ -58,7 +58,7 @@ static uint8_t Pulse_To_Angle(uint32_t pulse)
 
 void Servo_SetAngle1(float angle) /* 左前，保留原逻辑反向 */
 {
-    PWM_SetCompare1(Angle_To_Pulse(180.0f - angle));
+    PWM_SetCompare1(Angle_To_Pulse(angle));
 }
 
 void Servo_SetAngle2(float angle) /* 左后 */
@@ -68,7 +68,7 @@ void Servo_SetAngle2(float angle) /* 左后 */
 
 void Servo_SetAngle3(float angle) /* 右前，保留原逻辑反向 */
 {
-    PWM_SetCompare3(Angle_To_Pulse(180.0f - angle));
+    PWM_SetCompare3(Angle_To_Pulse(angle));
 }
 
 void Servo_SetAngle4(float angle) /* 右后 */
@@ -83,7 +83,7 @@ void Servo_SetAngle5(float angle) /* 尾巴 */
 
 uint8_t Servo_GetAngle1(void)
 {
-    return Pulse_To_Angle(3000U - __HAL_TIM_GET_COMPARE(&htim3, TIM_CHANNEL_2));
+    return Pulse_To_Angle(__HAL_TIM_GET_COMPARE(&htim3, TIM_CHANNEL_2));
 }
 
 uint8_t Servo_GetAngle2(void)
@@ -93,7 +93,7 @@ uint8_t Servo_GetAngle2(void)
 
 uint8_t Servo_GetAngle3(void)
 {
-    return Pulse_To_Angle(3000U - __HAL_TIM_GET_COMPARE(&htim2, TIM_CHANNEL_1));
+    return Pulse_To_Angle(__HAL_TIM_GET_COMPARE(&htim2, TIM_CHANNEL_1));
 }
 
 uint8_t Servo_GetAngle4(void)
