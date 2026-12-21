@@ -17,15 +17,15 @@
 /* USER CODE BEGIN Includes */
 #include "stdio.h"
 #include "OLED.h"
-#include "servo.h"
+#include "Servo.h"
+#include "RobotControl.h"
 #include "Move.h"
 #include <time.h>
 #include <stdlib.h>
-uint16_t OLED_Slow_Down = 0;
+volatile uint16_t OLED_Slow_Down = 0;
 char display_buf[32];
 char buf[32];
 
-uint8_t rx_data[256] = {0};// 串口接收缓冲区
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,85 +57,98 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void OLED_Proc(void){
-	if(OLED_Slow_Down <= 100) return;
-	OLED_Slow_Down = 0;
-	
-	/*图案处理*/
-	switch(Face_Mode)
-	{
-		case 0:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_sleep);//睡觉
-		break;
-		
-		case 1:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_stare);//Ω
-		break;
-		
-		case 2:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_happy);//><
-		break;
-		
-		case 3:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_mania);//火火火
-		break;
-		
-		case 4:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_very_happy);//非常快乐
-		break;
-		
-		case 5:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_eyes);//眼睛
-		break;
-		
-		case 6:
-			OLED_Clear();
-			OLED_ShowImage(0,0,128,64,Face_hello);//神奇的小表情
-		break;
-	}
-	OLED_Update();
-}
+// 记录当前 5 个舵机的角度，用于平滑过渡 (索引0不用，1~5对应舵机)
+float current_angle[6] = {135.0f, 135.0f, 135.0f, 135.0f, 135.0f, 135.0f};
 
+// 核心平滑驱动函数
+void Smooth_Move(float t1, float t2, float t3, float t4, int steps, int delay_ms) {
+    float step_val[5];
+    step_val[1] = (t1 - current_angle[1]) / steps;
+    step_val[2] = (t2 - current_angle[2]) / steps;
+    step_val[3] = (t3 - current_angle[3]) / steps;
+    step_val[4] = (t4 - current_angle[4]) / steps;
 
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
-    if(htim->Instance == htim4.Instance){  // 1毫秒定时器
-		OLED_Slow_Down++;
-	}
-}
-
-void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
-{
-    if (huart->Instance == USART3)
-    {
-        if (Size > 0) {
-            uint8_t cmd = rx_data[0];
-            switch (cmd) {
-                case 0x01: Face_Mode=0;		Move_Start_Continuous(MOVE_SLEEP, 1); 				break;   //{ID:1,keyword:"命令词",ASR:		"睡觉",				ASRTO:"晚安，玛卡巴卡"}
-                case 0x02: Face_Mode=1; 	Move_Start_Continuous(MOVE_DunXia, 1); 				break;   //{ID:2,keyword:"命令词",ASR:		"蹲下",				ASRTO:"知道了"}
-                case 0x03: Face_Mode=5;	 	Move_Start_Continuous(MOVE_STAND, 1); 				break;   //{ID:3,keyword:"命令词",ASR:		"立正",				ASRTO:"我立了"}
-                case 0x04: Face_Mode=1; 	Move_Start_Continuous(MOVE_PaXia, 1); 				break;   //{ID:4,keyword:"命令词",ASR:		"趴下",				ASRTO:"你搁这训狗呢"}
-                case 0x05: Face_Mode=2; 	Move_Start_Continuous(MOVE_FORWARD, 2); 			break;   //{ID:5,keyword:"命令词",ASR:		"前进",				ASRTO:"我他妈创死你"}
-                case 0x06: Face_Mode=2; 	Move_Start_Continuous(MOVE_BEHIND, 2); 				break;   //{ID:6,keyword:"命令词",ASR:		"后退",				ASRTO:"请注意倒车，坦克是没有后视镜的"}
-                case 0x07: Face_Mode=2; 	Move_Start_Continuous(MOVE_LEFT, 5);			 	break;   //{ID:7,keyword:"命令词",ASR:		"左转",				ASRTO:"曼波左转"}
-                case 0x08: Face_Mode=2; 	Move_Start_Continuous(MOVE_RIGHT, 5); 				break;   //{ID:8,keyword:"命令词",ASR:		"右转",				ASRTO:"曼波右转"}
-                case 0x09: Face_Mode=2;	 	Move_Start_Continuous(MOVE_SHAKE_QIANHOU, 1); 		break;   //{ID:9,keyword:"命令词",ASR:		"摇摆",				ASRTO:"曼波傻笑"}
-                case 0x10: Face_Mode=4; 	Move_Start_Continuous(MOVE_FAST_SHAKE_QIANHOU, 1); 	break;   //{ID:10,keyword:"命令词",ASR:		"加速",				ASRTO:"wow"}
-                case 0x11: Face_Mode=4; 	Move_Start_Continuous(MOVE_FAST_SHAKE_QIANHOU, 1); 	break;   //{ID:11,keyword:"命令词",ASR:		"摇摆加速",			ASRTO:"欧耶"}
-                case 0x12: Face_Mode=2;		Move_Start_Continuous(MOVE_WAG_TAIL, 1);			break;   //{ID:12,keyword:"命令词",ASR:		"摇尾巴",			ASRTO:"哈基米"}
-                default:   Move_Stop(); 														break;  // 未知命令，停止所有动作
-            }
-        }
-        HAL_UARTEx_ReceiveToIdle_DMA(&huart3, rx_data, sizeof(rx_data));// 重新启动接收
-        __HAL_DMA_DISABLE_IT(huart3.hdmarx, DMA_IT_HT);
+    for(int i = 0; i < steps; i++) {
+        current_angle[1] += step_val[1];
+        current_angle[2] += step_val[2];
+        current_angle[3] += step_val[3];
+        current_angle[4] += step_val[4];
+        
+        Servo_SetAngle1(current_angle[1]);
+        Servo_SetAngle2(current_angle[2]);
+        Servo_SetAngle3(current_angle[3]);
+        Servo_SetAngle4(current_angle[4]);
+        HAL_Delay(delay_ms);
     }
 }
 
+void Action_Stand(void) {
+    Smooth_Move(135.0f, 135.0f, 135.0f, 135.0f, 20, 15);
+    Servo_SetAngle5(135.0f);
+}
+
+void Action_Squat(void) {
+    Smooth_Move(180.0f, 180.0f, 90.0f, 90.0f, 30, 15);
+}
+
+// 4相位爬行步态：每次一条腿向前(165)，三条腿向后蹬或保持支撑，利用摩擦力差前进
+void Action_Backward(void) {
+    // 划船步态：1条腿快速向前迈(打滑)，4条腿同时缓慢向后蹬(发力前进)
+
+    // 1. 左前(1)快速向前迈
+    Smooth_Move(165.0f, current_angle[2], current_angle[3], current_angle[4], 5, 10);
+    // 2. 右后(4)快速向前迈
+    Smooth_Move(current_angle[1], current_angle[2], current_angle[3], 165.0f, 5, 10);
+    // 3. 右前(2)快速向前迈
+    Smooth_Move(current_angle[1], 165.0f, current_angle[3], current_angle[4], 5, 10);
+    // 4. 左后(3)快速向前迈
+    Smooth_Move(current_angle[1], current_angle[2], 165.0f, current_angle[4], 5, 10);
+
+    // 5. 【核心动力步】：4条腿同时、缓慢地向后蹬地，推动身体前进！
+    Smooth_Move(105.0f, 105.0f, 105.0f, 105.0f, 25, 20);
+}
+
+void Action_Forward(void) {
+    // 后退的划船步态：原理完全相反
+
+    // 1. 左前(1)快速向后收
+    Smooth_Move(105.0f, current_angle[2], current_angle[3], current_angle[4], 5, 10);
+    // 2. 右后(4)快速向后收
+    Smooth_Move(current_angle[1], current_angle[2], current_angle[3], 105.0f, 5, 10);
+    // 3. 右前(2)快速向后收
+    Smooth_Move(current_angle[1], 105.0f, current_angle[3], current_angle[4], 5, 10);
+    // 4. 左后(3)快速向后收
+    Smooth_Move(current_angle[1], current_angle[2], 105.0f, current_angle[4], 5, 10);
+
+    // 5. 【核心动力步】：4条腿同时、缓慢地向前推，推动身体后退！
+    Smooth_Move(165.0f, 165.0f, 165.0f, 165.0f, 25, 20);
+}
+
+void Action_Turn(void) {
+    // 原地转圈：左侧同向，右侧同向，平滑摇摆
+    Smooth_Move(165.0f, 105.0f, 165.0f, 105.0f, 20, 10);
+    Smooth_Move(105.0f, 165.0f, 105.0f, 165.0f, 20, 10);
+}
+
+/* OLED face renderer: show face image according to Face_Mode (default smiley). */
+uint8_t last_face_mode = 0xFF;
+
+void OLED_ShowFace(uint8_t mode) {
+    const uint8_t *img = Face_happy;
+    switch (mode) {
+        case 0: img = Face_sleep;      break;
+        case 1: img = Face_stare;      break;
+        case 2: img = Face_happy;      break;   /* smiley */
+        case 3: img = Face_mania;      break;
+        case 4: img = Face_very_happy; break;
+        case 5: img = Face_eyes;       break;
+        case 6: img = Face_hello;      break;
+        default: img = Face_happy;     break;
+    }
+    OLED_Clear();
+    OLED_ShowImage(0, 0, 128, 64, img);
+    OLED_Update();
+}
 
 /* USER CODE END 0 */
 
@@ -170,8 +183,8 @@ int main(void)
   MX_GPIO_Init();
   MX_DMA_Init();
   MX_TIM4_Init();
+  MX_USART1_UART_Init();
   MX_USART3_UART_Init();
-  MX_TIM1_Init();
   MX_TIM3_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
@@ -186,13 +199,17 @@ int main(void)
 	OLED_Update();
 	
 	HAL_Delay(3000);
+
+	Face_Mode = 2;            // default smiley face
+	OLED_ShowFace(Face_Mode);
+	last_face_mode = Face_Mode;
+
 	
 	Servo_Init();// 初始化舵机
 	Move_Init();
-    Move_Start_Continuous(MOVE_SLEEP, 1);
+    // Move_Start_Continuous(MOVE_SLEEP, 1);
 
-	HAL_UARTEx_ReceiveToIdle_DMA(&huart3, rx_data, sizeof(rx_data));// 接收不定长数据
-	__HAL_DMA_DISABLE_IT(huart3.hdmarx, DMA_IT_HT);// 关闭DMA传输过半中断
+	RobotControl_Init();
 	
 	HAL_TIM_Base_Start_IT(&htim4);  // 开启定时器4定时中断
   /* USER CODE END 2 */
@@ -202,8 +219,44 @@ int main(void)
   while (1)
   {
 	  /* 非阻塞式处理各个任务 */
-	  OLED_Proc();         // OLED显示处理
-	  Move_Process();      // 运动控制处理
+	  RobotControl_Process();
+	  Move_Process();
+	  if (last_face_mode != Face_Mode) {
+	      last_face_mode = Face_Mode;
+	      OLED_ShowFace(Face_Mode);
+	  }
+
+	// 蹲下-站起 1 次
+#if 0
+	Action_Squat();
+	HAL_Delay(1000);
+	Action_Stand();
+	HAL_Delay(1000);
+
+	// 前进 20 次
+	for (int i = 0; i < 20; i++)
+	{
+		Action_Forward();
+	}
+	Action_Stand();
+	HAL_Delay(1000);
+
+	// 后退 20 次
+	for (int i = 0; i < 20; i++)
+	{
+		Action_Backward();
+	}
+	Action_Stand();
+	HAL_Delay(1000);
+
+	// 原地转圈 20 次
+	for (int i = 0; i < 20; i++)
+	{
+		Action_Turn();
+	}
+	Action_Stand();
+	HAL_Delay(2000);
+#endif
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
